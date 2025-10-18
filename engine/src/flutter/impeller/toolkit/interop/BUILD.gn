@@ -103,6 +103,15 @@ impeller_component("library") {
   deps = [ ":interop" ]
 }
 
+# Wires up the public API entrypoints to the appropriate backends.
+impeller_component("example_shared") {
+  sources = [ "example.c" ]
+  public_deps = [
+    ":interop",
+    "//flutter/third_party/glfw",
+  ]
+}
+
 impeller_component("example_gl") {
   target_type = "executable"
 
@@ -111,8 +120,7 @@ impeller_component("example_gl") {
   sources = [ "example_gl.c" ]
 
   deps = [
-    ":interop",
-    "//flutter/third_party/glfw",
+    ":example_shared"
   ]
 }
 
@@ -124,8 +132,7 @@ impeller_component("example_mtl") {
   sources = [ "example_mtl.m" ]
 
   deps = [
-    ":interop",
-    "//flutter/third_party/glfw",
+    ":example_shared"
   ]
 
   frameworks = [ "QuartzCore.framework" ]
@@ -139,8 +146,7 @@ impeller_component("example_vk") {
   sources = [ "example_vk.c" ]
 
   deps = [
-    ":interop",
-    "//flutter/third_party/glfw",
+    ":example_shared"
   ]
 }
 

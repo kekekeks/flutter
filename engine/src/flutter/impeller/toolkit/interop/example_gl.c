@@ -5,8 +5,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "GLFW/glfw3.h"
-#include "impeller.h"
+#include "example.h"
 
 void GLFWErrorCallback(int error, const char* description) {
   // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
@@ -56,38 +55,15 @@ int main(int argc, char const* argv[]) {
       context, 0u, kImpellerPixelFormatRGBA8888, &surface_size);
   assert(surface != NULL);
 
-  ImpellerDisplayList dl = NULL;
-
-  {
-    ImpellerDisplayListBuilder builder = ImpellerDisplayListBuilderNew(NULL);
-    ImpellerPaint paint = ImpellerPaintNew();
-
-    // Clear the background to a white color.
-    ImpellerColor clear_color = {1.0, 1.0, 1.0, 1.0};
-    ImpellerPaintSetColor(paint, &clear_color);
-    ImpellerDisplayListBuilderDrawPaint(builder, paint);
-
-    // Draw a red box.
-    ImpellerColor box_color = {1.0, 0.0, 0.0, 1.0};
-    ImpellerPaintSetColor(paint, &box_color);
-    ImpellerRect box_rect = {10, 10, 100, 100};
-    ImpellerDisplayListBuilderDrawRect(builder, &box_rect, paint);
-
-    dl = ImpellerDisplayListBuilderCreateDisplayListNew(builder);
-
-    ImpellerPaintRelease(paint);
-    ImpellerDisplayListBuilderRelease(builder);
-  }
-
-  assert(dl != NULL);
+  ImpellerExampleInit(window, context);
 
   while (!glfwWindowShouldClose(window)) {
-    glfwWaitEvents();
-    ImpellerSurfaceDrawDisplayList(surface, dl);
+    glfwPollEvents();
+    ImpellerExampleRenderFrame(surface, framebuffer_width, framebuffer_height);
     glfwSwapBuffers(window);
   }
 
-  ImpellerDisplayListRelease(dl);
+  ImpellerExampleDeinit();
   ImpellerSurfaceRelease(surface);
   ImpellerContextRelease(context);
 
