@@ -28,3 +28,4 @@ extern void ImpellerExampleRenderFrame(ImpellerSurface surface, int width, int h
 #endif
 
 #endif // FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H_
+
