@@ -71,6 +71,8 @@ impeller_component("interop_base") {
     "texture.h",
     "typography_context.cc",
     "typography_context.h",
+    "texture_render_target.cc",
+    "texture_render_target.h"
   ]
 
   public_deps = [

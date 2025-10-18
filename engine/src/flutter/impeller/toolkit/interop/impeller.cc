@@ -33,7 +33,9 @@
 #include "impeller/toolkit/interop/path_builder.h"
 #include "impeller/toolkit/interop/surface.h"
 #include "impeller/toolkit/interop/texture.h"
+#include "impeller/toolkit/interop/texture_render_target.h"
 #include "impeller/toolkit/interop/typography_context.h"
+#include "impeller/display_list/dl_dispatcher.h"
 
 #if IMPELLER_ENABLE_OPENGLES
 #include "impeller/toolkit/interop/backend/gles/context_gles.h"
@@ -77,6 +79,7 @@ DEFINE_PEER_GETTER(PathBuilder, ImpellerPathBuilder);
 DEFINE_PEER_GETTER(Surface, ImpellerSurface);
 DEFINE_PEER_GETTER(SwapchainVK, ImpellerVulkanSwapchain);
 DEFINE_PEER_GETTER(Texture, ImpellerTexture);
+DEFINE_PEER_GETTER(TextureRenderTarget, ImpellerTextureRenderTarget);
 DEFINE_PEER_GETTER(TypographyContext, ImpellerTypographyContext);
 
 static std::string GetVersionAsString(uint32_t version) {
@@ -130,6 +133,23 @@ ImpellerContext ImpellerContextCreateOpenGLESNew(
 #endif  // IMPELLER_ENABLE_OPENGLES
 }
 
+IMPELLER_EXPORT bool
+ImpellerContextGLESSetActiveOnCurrentThread(
+    ImpellerContext IMPELLER_NONNULL context,
+    bool active) {
+#if IMPELLER_ENABLE_OPENGLES
+  if (!GetPeer(context)->IsGL()) {
+    VALIDATION_LOG << "Context is not OpenGL.";
+    return false;
+  }
+  return reinterpret_cast<ContextGLES*>(GetPeer(context))
+      ->SetActiveOnCurrentThread(active);
+#else   // IMPELLER_ENABLE_OPENGLES
+    VALIDATION_LOG << "OpenGLES not available.";
+  return false;
+#endif  // IMPELLER_ENABLE_OPENGLES
+}
+
 IMPELLER_EXTERN_C ImpellerContext
 ImpellerContextCreateMetalNew(uint32_t version) {
   if (!CheckVersion(version)) {
@@ -175,6 +195,33 @@ void ImpellerContextRetain(ImpellerContext context) {
 IMPELLER_EXTERN_C
 void ImpellerContextRelease(ImpellerContext context) {
   ObjectBase::SafeRelease(context);
+}
+
+IMPELLER_EXTERN_C
+ImpellerTexture ImpellerDisplayListToTextureNew(
+    ImpellerDisplayList display_list,
+    ImpellerContext context,
+    const ImpellerISize* size,
+    bool generate_mipmaps) {
+  auto impeller_size = ToImpellerType(*size);
+  auto dl = GetPeer(display_list)->GetDisplayList();
+
+  auto texture = DisplayListToTexture(
+      dl,
+      impeller_size,
+      GetPeer(context)->GetAiksContext(),
+      /*reset_host_buffer=*/true,
+      generate_mipmaps
+  );
+
+  if (!texture || !texture->IsValid()) {
+    VALIDATION_LOG << "Could not create texture from display list.";
+    return nullptr;
+  }
+
+  return Create<Texture>(GetPeer(context)->GetContext()->GetBackendType(),
+                         std::move(texture))
+      .Leak();
 }
 
 IMPELLER_EXTERN_C
@@ -1601,6 +1648,50 @@ void ImpellerFragmentProgramRetain(ImpellerFragmentProgram fragment_program) {
 IMPELLER_EXTERN_C
 void ImpellerFragmentProgramRelease(ImpellerFragmentProgram fragment_program) {
   ObjectBase::SafeRelease(fragment_program);
+}
+
+IMPELLER_EXTERN_C
+ImpellerTextureRenderTarget ImpellerTextureRenderTargetCreateNew(
+    ImpellerContext context,
+    const ImpellerISize* size) {
+  auto render_target =
+      Create<TextureRenderTarget>(*GetPeer(context), ToImpellerType(*size));
+  if (!render_target || !render_target->IsValid()) {
+    VALIDATION_LOG << "Could not create texture render target.";
+    return nullptr;
+  }
+  return render_target.Leak();
+}
+
+IMPELLER_EXTERN_C
+void ImpellerTextureRenderTargetRetain(
+    ImpellerTextureRenderTarget render_target) {
+  ObjectBase::SafeRetain(render_target);
+}
+
+IMPELLER_EXTERN_C
+void ImpellerTextureRenderTargetRelease(
+    ImpellerTextureRenderTarget render_target) {
+  ObjectBase::SafeRelease(render_target);
+}
+
+IMPELLER_EXTERN_C
+bool ImpellerTextureRenderTargetDrawDisplayList(
+    ImpellerTextureRenderTarget render_target,
+    ImpellerDisplayList display_list,
+    const ImpellerRect* cull_rect) {
+  std::optional<Rect> impeller_cull_rect;
+  if (cull_rect != nullptr) {
+    impeller_cull_rect = ToImpellerType(*cull_rect);
+  }
+  return GetPeer(render_target)->DrawDisplayList(*GetPeer(display_list),
+                                                  impeller_cull_rect);
+}
+
+IMPELLER_EXTERN_C
+ImpellerTexture ImpellerTextureRenderTargetGetTexture(
+    ImpellerTextureRenderTarget render_target) {
+  return GetPeer(render_target)->GetTexture().GetC();
 }
 
 }  // namespace impeller::interop

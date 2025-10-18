@@ -31,6 +31,8 @@ class ContextGLES final : public Context {
 
   ContextGLES& operator=(const ContextGLES&) = delete;
 
+  bool SetActiveOnCurrentThread(bool active);
+
  private:
   std::shared_ptr<ReactorWorkerGLES> worker_;
 

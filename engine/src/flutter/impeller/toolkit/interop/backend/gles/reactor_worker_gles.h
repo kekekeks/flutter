@@ -20,8 +20,10 @@ class ReactorWorkerGLES final : public ReactorGLES::Worker {
   bool CanReactorReactOnCurrentThreadNow(
       const ReactorGLES& reactor) const override;
 
+  bool SetActiveOnCurrentThread(bool active);
+
  private:
-  std::thread::id thread_id_;
+  std::optional<std::thread::id> thread_id_;
 
   ReactorWorkerGLES(const ReactorWorkerGLES&) = delete;
 

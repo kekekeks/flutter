@@ -61,6 +61,10 @@ ContextGLES::ContextGLES(std::shared_ptr<impeller::Context> context,
                          std::shared_ptr<ReactorWorkerGLES> worker)
     : Context(std::move(context)), worker_(std::move(worker)) {}
 
+bool ContextGLES::SetActiveOnCurrentThread(bool active) {
+  return this->worker_->SetActiveOnCurrentThread(active);
+}
+
 ContextGLES::~ContextGLES() = default;
 
 }  // namespace impeller::interop

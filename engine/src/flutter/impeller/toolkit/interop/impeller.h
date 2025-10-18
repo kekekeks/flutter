@@ -305,6 +305,16 @@ IMPELLER_DEFINE_HANDLE(ImpellerSurface);
 IMPELLER_DEFINE_HANDLE(ImpellerTexture);
 
 //------------------------------------------------------------------------------
+/// A texture-backed render target for Impeller to direct the rendering
+/// intent specified the form of display lists to.
+///
+/// This allows users to render offscreen into textures that can then be
+/// sampled from in subsequent draw calls.
+
+
+IMPELLER_DEFINE_HANDLE(ImpellerTextureRenderTarget);
+
+//------------------------------------------------------------------------------
 /// The primary form of WSI when using a Vulkan context, these swapchains use
 /// the `VK_KHR_surface` Vulkan extension.
 ///
@@ -718,6 +728,20 @@ ImpellerContextCreateOpenGLESNew(
     ImpellerProcAddressCallback IMPELLER_NONNULL gl_proc_address_callback,
     void* IMPELLER_NULLABLE gl_proc_address_callback_user_data);
 
+/// @brief      Marks the current thread as one having an active OpenGL context
+/// The caller MUST ensure that the OpenGL context is current on the current thread
+//  and MUST call it again with active = FALSE before the context is no longer active on the current thread
+///
+/// @param[in]  context  The context
+/// @param[in]  active  Indicates whether the OpenGL context is active on the current thread.
+///
+/// @return     Whether the operation was successful. Returns FALSE if context is active on another thread
+///
+IMPELLER_EXPORT bool
+ImpellerContextGLESSetActiveOnCurrentThread(
+    ImpellerContext IMPELLER_NONNULL context,
+    bool active);
+
 //------------------------------------------------------------------------------
 /// @brief      Create a Metal context using the system default Metal device.
 ///
@@ -758,6 +782,30 @@ void ImpellerContextRetain(ImpellerContext IMPELLER_NULLABLE context);
 ///
 IMPELLER_EXPORT
 void ImpellerContextRelease(ImpellerContext IMPELLER_NULLABLE context);
+
+//------------------------------------------------------------------------------
+/// @brief      Render a display list to an offscreen texture. This creates
+///             a new texture with the contents of the display list rendered
+///             into it. The texture can then be used in subsequent draw calls.
+///
+///             This operation is expensive and should be used sparingly,
+///             typically for caching purposes when the same content needs to
+///             be drawn multiple times.
+///
+/// @param[in]  display_list     The display list to render.
+/// @param[in]  context          The context.
+/// @param[in]  size             The size of the output texture in pixels.
+/// @param[in]  generate_mipmaps If true, generate mipmaps for the texture.
+///
+/// @return     The texture containing the rendered display list, or NULL if
+///             the texture could not be created.
+///
+IMPELLER_EXPORT IMPELLER_NODISCARD ImpellerTexture IMPELLER_NULLABLE
+ImpellerDisplayListToTextureNew(
+    ImpellerDisplayList IMPELLER_NONNULL display_list,
+    ImpellerContext IMPELLER_NONNULL context,
+    const ImpellerISize* IMPELLER_NONNULL size,
+    bool generate_mipmaps);
 
 //------------------------------------------------------------------------------
 /// @brief      Get internal Vulkan handles managed by the given Vulkan context.
@@ -926,6 +974,80 @@ bool ImpellerSurfaceDrawDisplayList(ImpellerSurface IMPELLER_NONNULL surface,
 ///
 IMPELLER_EXPORT
 bool ImpellerSurfacePresent(ImpellerSurface IMPELLER_NONNULL surface);
+
+//------------------------------------------------------------------------------
+// Texture render target
+//------------------------------------------------------------------------------
+
+//------------------------------------------------------------------------------
+/// @brief      Create a new texture-backed render target with the specified
+///             size. The resulting texture can be retrieved using
+///             `ImpellerTextureRenderTargetGetTexture` and used in subsequent
+///             draw calls.
+///
+/// @param[in]  context  The context.
+/// @param[in]  size     The size of the render target in pixels.
+///
+/// @return     The texture render target if one can be created, NULL otherwise.
+///
+IMPELLER_EXPORT IMPELLER_NODISCARD ImpellerTextureRenderTarget IMPELLER_NULLABLE
+ImpellerTextureRenderTargetCreateNew(ImpellerContext IMPELLER_NONNULL context,
+                                     const ImpellerISize* IMPELLER_NONNULL size);
+
+//------------------------------------------------------------------------------
+/// @brief      Retain a strong reference to the object. The object can be NULL
+///             in which case this method is a no-op.
+///
+/// @param[in]  render_target  The texture render target.
+///
+IMPELLER_EXPORT
+void ImpellerTextureRenderTargetRetain(
+    ImpellerTextureRenderTarget IMPELLER_NULLABLE render_target);
+
+//------------------------------------------------------------------------------
+/// @brief      Release a previously retained reference to the object. The
+///             object can be NULL in which case this method is a no-op.
+///
+/// @param[in]  render_target  The texture render target.
+///
+IMPELLER_EXPORT
+void ImpellerTextureRenderTargetRelease(
+    ImpellerTextureRenderTarget IMPELLER_NULLABLE render_target);
+
+//------------------------------------------------------------------------------
+/// @brief      Draw a display list onto the texture render target. The same
+///             display list can be drawn multiple times to different render
+///             targets.
+///
+/// @param[in]  render_target  The texture render target to draw the display
+///                            list to.
+/// @param[in]  display_list   The display list to draw onto the render target.
+///
+/// @param[in]  cull_rect      Optional culling rectangle for optimization. If
+///                            NULL, the entire render target size is used.
+///
+/// @return     If the display list could be drawn onto the render target.
+///
+IMPELLER_EXPORT
+bool ImpellerTextureRenderTargetDrawDisplayList(
+    ImpellerTextureRenderTarget IMPELLER_NONNULL render_target,
+    ImpellerDisplayList IMPELLER_NONNULL display_list,
+    const ImpellerRect* IMPELLER_NULLABLE cull_rect);
+
+//------------------------------------------------------------------------------
+/// @brief      Get the texture that is the backing store of this render target.
+///             The texture can be used in subsequent draw calls as a sampler.
+///
+///             The texture is only valid after at least one successful call to
+///             `ImpellerTextureRenderTargetDrawDisplayList`.
+///
+/// @param[in]  render_target  The texture render target.
+///
+/// @return     The texture if available, NULL otherwise.
+///
+IMPELLER_EXPORT IMPELLER_NODISCARD ImpellerTexture IMPELLER_NULLABLE
+ImpellerTextureRenderTargetGetTexture(
+    ImpellerTextureRenderTarget IMPELLER_NONNULL render_target);
 
 //------------------------------------------------------------------------------
 // Path
