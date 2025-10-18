@@ -2,30 +2,30 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
-//DISCLAIMER: THIS FILE IS PORTED BY AI from https://github.com/linebender/vello/blob/459e0a7b1fa328d8b6adeea0c31a2069621a85d0/examples/scenes/src/mmark.rs
-// Copyright 2023 the Vello Authors
-// SPDX-License-Identifier: Apache-2.0 OR MIT
+// DISCLAIMER: THIS FILE IS PORTED BY AI from
+// https://github.com/linebender/vello/blob/459e0a7b1fa328d8b6adeea0c31a2069621a85d0/examples/scenes/src/mmark.rs
+//  Copyright 2023 the Vello Authors
+//  SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! A benchmark based on MotionMark 1.2's path benchmark.
 //! This is roughly comparable to:
 //!
 //! <https://browserbench.org/MotionMark1.2/developer.html?warmup-length=2000&warmup-frame-count=30&first-frame-minimum-length=0&test-interval=15&display=minimal&tiles=big&controller=adaptive&frame-rate=50&time-measurement=performance&suite-name=MotionMark&test-name=Paths&complexity=1>
 //!
-//! However, at this point it cannot be directly compared, as we don't accurately
-//! implement the stroke style parameters, and it has not been carefully validated.
+//! However, at this point it cannot be directly compared, as we don't
+//! accurately implement the stroke style parameters, and it has not been
+//! carefully validated.
 
 #include <assert.h>
-#include "example.h"
-#include "impeller.hpp"
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <vector>
 #include <cmath>
-#include <mutex>
 #include <map>
-
+#include <mutex>
+#include <vector>
+#include "example.h"
+#include "impeller.hpp"
 
 static const int kWidth = 1600;
 static const int kHeight = 900;
@@ -36,54 +36,59 @@ namespace IMPELLER_HPP_NAMESPACE {
 ProcTable gGlobalProcTable;
 }
 static const ImpellerColor kColors[] = {
-    {0x10 / 255.0f, 0x10 / 255.0f, 0x10 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0x80 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0xc0 / 255.0f, 0xc0 / 255.0f, 0xc0 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0x10 / 255.0f, 0x10 / 255.0f, 0x10 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0x80 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0xc0 / 255.0f, 0xc0 / 255.0f, 0xc0 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
-    {0xe0 / 255.0f, 0x10 / 255.0f, 0x40 / 255.0f, 1.0f, kImpellerColorSpaceSRGB},
+    {0x10 / 255.0f, 0x10 / 255.0f, 0x10 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0x80 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0xc0 / 255.0f, 0xc0 / 255.0f, 0xc0 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0x10 / 255.0f, 0x10 / 255.0f, 0x10 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0x80 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0xc0 / 255.0f, 0xc0 / 255.0f, 0xc0 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
+    {0xe0 / 255.0f, 0x10 / 255.0f, 0x40 / 255.0f, 1.0f,
+     kImpellerColorSpaceSRGB},
 };
 
 static const int kColorsCount = sizeof(kColors) / sizeof(kColors[0]);
 
 typedef struct {
-    int item1;
-    int item2;
+  int item1;
+  int item2;
 } Offset;
 
-static const Offset kOffsets[] = {
-    {-4, 0}, {2, 0}, {1, -2}, {1, 2}
-};
+static const Offset kOffsets[] = {{-4, 0}, {2, 0}, {1, -2}, {1, 2}};
 
 static const int kOffsetsCount = sizeof(kOffsets) / sizeof(kOffsets[0]);
 
 typedef struct {
-    int x;
-    int y;
+  int x;
+  int y;
 } GridPoint;
 
 typedef enum {
-    kSegmentTypeLine,
-    kSegmentTypeQuad,
-    kSegmentTypeCubic
+  kSegmentTypeLine,
+  kSegmentTypeQuad,
+  kSegmentTypeCubic
 } SegmentType;
 
 typedef struct {
-    SegmentType type;
-    ImpellerPoint start;
-    ImpellerPoint end;
-    ImpellerPoint control1;
-    ImpellerPoint control2;
-    int color_index;
-    float width;
-    bool is_split;
-    GridPoint grid_point;
+  SegmentType type;
+  ImpellerPoint start;
+  ImpellerPoint end;
+  ImpellerPoint control1;
+  ImpellerPoint control2;
+  int color_index;
+  float width;
+  bool is_split;
+  GridPoint grid_point;
 } Element;
 
 typedef struct {
-    std::vector<Element>* elements;
-    unsigned int rng_state;
+  std::vector<Element>* elements;
+  unsigned int rng_state;
 } MMarkSceneState;
 
 // Simple rand() wrapper for portability
@@ -101,12 +106,10 @@ static int RandInt(unsigned int* state, int max) {
 }
 
 static ImpellerPoint GridPointToCoordinate(GridPoint gp) {
-  float scale_x = kWidth / (float) (kGridWidth + 1);
-  float scale_y = kHeight / (float) (kGridHeight + 1);
-  ImpellerPoint result = {
-      (gp.x + 0.5f) * scale_x,
-      100.0f + (gp.y + 0.5f) * scale_y
-  };
+  float scale_x = kWidth / (float)(kGridWidth + 1);
+  float scale_y = kHeight / (float)(kGridHeight + 1);
+  ImpellerPoint result = {(gp.x + 0.5f) * scale_x,
+                          100.0f + (gp.y + 0.5f) * scale_y};
   return result;
 }
 
@@ -165,8 +168,8 @@ static void MMarkSceneResize(MMarkSceneState* state, size_t n) {
     state->elements->resize(n);
   } else if (n > state->elements->size()) {
     GridPoint last = !state->elements->empty()
-                     ? state->elements->back().grid_point
-                     : GridPoint{kGridWidth / 2, kGridHeight / 2};
+                         ? state->elements->back().grid_point
+                         : GridPoint{kGridWidth / 2, kGridHeight / 2};
 
     state->elements->reserve(n);
 
@@ -193,50 +196,56 @@ static void SetupImpellerHPPProcTableOnce() {
 
 static void* MMarkSceneInit(GLFWwindow* window, ImpellerContext context) {
   SetupImpellerHPPProcTableOnce();
-  auto *state = new MMarkSceneState();
+  auto* state = new MMarkSceneState();
   state->elements = new std::vector<Element>();
-  state->rng_state = (unsigned int) time(NULL);
+  state->rng_state = (unsigned int)time(NULL);
   return state;
 }
 
 static void MMarkSceneDeinit(void* state_ptr) {
-  auto *state = (MMarkSceneState *) state_ptr;
+  auto* state = (MMarkSceneState*)state_ptr;
   delete state->elements;
   delete state;
 }
 
-static void MMarkSceneRenderFrame(void* state_ptr, ImpellerSurface surface_c, int width, int height) {
+static void MMarkSceneRenderFrame(void* state_ptr,
+                                  ImpellerSurface surface_c,
+                                  int width,
+                                  int height) {
   impeller::hpp::Surface surface(surface_c);
-  auto *state = (MMarkSceneState *) state_ptr;
+  auto* state = (MMarkSceneState*)state_ptr;
 
   // For now, use a fixed complexity
   int complexity = 12;
-  size_t n = complexity < 10
-             ? (complexity + 1) * 1000
-             : (complexity - 8) * 10000;
-  if (n > 120000) n = 120000;
+  size_t n =
+      complexity < 10 ? (complexity + 1) * 1000 : (complexity - 8) * 10000;
+  if (n > 120000)
+    n = 120000;
 
   MMarkSceneResize(state, n);
 
   impeller::hpp::DisplayListBuilder builder;
-  if (!builder) return;
+  if (!builder)
+    return;
 
-  builder.Scale((float) width / kWidth, (float) height / kHeight);
+  builder.Scale((float)width / kWidth, (float)height / kHeight);
 
   impeller::hpp::Paint paint;
-  if (!paint) return;
+  if (!paint)
+    return;
 
   paint.SetDrawStyle(kImpellerDrawStyleStroke)
-       .SetStrokeCap(kImpellerStrokeCapRound)
-       .SetStrokeJoin(kImpellerStrokeJoinRound);
+      .SetStrokeCap(kImpellerStrokeCapRound)
+      .SetStrokeJoin(kImpellerStrokeJoinRound);
 
   impeller::hpp::PathBuilder path_builder;
-  if (!path_builder) return;
+  if (!path_builder)
+    return;
 
   int color_index = -1;
 
   for (size_t i = 0; i < state->elements->size(); i++) {
-    Element *element = &(*state->elements)[i];
+    Element* element = &(*state->elements)[i];
 
     // Start new path if needed
     if (i == 0 || (*state->elements)[i - 1].is_split) {
@@ -252,7 +261,8 @@ static void MMarkSceneRenderFrame(void* state_ptr, ImpellerSurface surface_c, in
         path_builder.QuadraticCurveTo(element->control1, element->end);
         break;
       case kSegmentTypeCubic:
-        path_builder.CubicCurveTo(element->control1, element->control2, element->end);
+        path_builder.CubicCurveTo(element->control1, element->control2,
+                                  element->end);
         break;
     }
 

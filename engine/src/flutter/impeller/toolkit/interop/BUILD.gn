@@ -122,9 +122,7 @@ impeller_component("example_gl") {
 
   sources = [ "example_gl.c" ]
 
-  deps = [
-    ":example_shared"
-  ]
+  deps = [ ":example_shared" ]
 }
 
 impeller_component("example_mtl") {
@@ -134,9 +132,7 @@ impeller_component("example_mtl") {
 
   sources = [ "example_mtl.m" ]
 
-  deps = [
-    ":example_shared"
-  ]
+  deps = [ ":example_shared" ]
 
   frameworks = [ "QuartzCore.framework" ]
 }
@@ -148,9 +144,7 @@ impeller_component("example_vk") {
 
   sources = [ "example_vk.c" ]
 
-  deps = [
-    ":example_shared"
-  ]
+  deps = [ ":example_shared" ]
 }
 
 group("example") {

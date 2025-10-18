@@ -15,17 +15,21 @@ extern "C" {
 typedef struct ExampleSceneImpl_ {
   void* (*init)(GLFWwindow* window, ImpellerContext context);
   void (*deinit)(void* state);
-  void (*render_frame)(void* state, ImpellerSurface surface, int width, int height);
+  void (*render_frame)(void* state,
+                       ImpellerSurface surface,
+                       int width,
+                       int height);
 } ExampleSceneImpl;
 
 extern ExampleSceneImpl MMarkExampleScene;
 extern void ImpellerExampleInit(GLFWwindow* window, ImpellerContext context);
 extern void ImpellerExampleDeinit();
-extern void ImpellerExampleRenderFrame(ImpellerSurface surface, int width, int height);
+extern void ImpellerExampleRenderFrame(ImpellerSurface surface,
+                                       int width,
+                                       int height);
 
 #if defined(__cplusplus)
 }  // extern "C"
 #endif
 
 #endif  // FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H_
-
