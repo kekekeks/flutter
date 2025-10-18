@@ -2,8 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H
-#define FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H
+#ifndef FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H_
+#define FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H_
 
 #include "GLFW/glfw3.h"
 #include "impeller.h"
@@ -27,4 +27,4 @@ extern void ImpellerExampleRenderFrame(ImpellerSurface surface, int width, int h
 }  // extern "C"
 #endif
 
-#endif //FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H
+#endif //FLUTTER_IMPELLER_TOOLKIT_INTEROP_EXAMPLE_H_
