@@ -12,6 +12,13 @@
 extern "C" {
 #endif
 
+typedef struct ExampleSceneImpl_ {
+  void* (*init)(GLFWwindow* window, ImpellerContext context);
+  void (*deinit)(void* state);
+  void (*render_frame)(void* state, ImpellerSurface surface, int width, int height);
+} ExampleSceneImpl;
+
+extern ExampleSceneImpl MMarkExampleScene;
 extern void ImpellerExampleInit(GLFWwindow* window, ImpellerContext context);
 extern void ImpellerExampleDeinit();
 extern void ImpellerExampleRenderFrame(ImpellerSurface surface, int width, int height);

@@ -105,7 +105,10 @@ impeller_component("library") {
 
 # Wires up the public API entrypoints to the appropriate backends.
 impeller_component("example_shared") {
-  sources = [ "example.c" ]
+  sources = [
+    "example.c",
+    "example_mmark.cc",
+  ]
   public_deps = [
     ":interop",
     "//flutter/third_party/glfw",

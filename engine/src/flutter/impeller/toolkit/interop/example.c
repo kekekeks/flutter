@@ -7,12 +7,6 @@
 #include <stdlib.h>
 
 
-typedef struct ExampleSceneImpl_ {
-  void* (*init)(GLFWwindow* window, ImpellerContext context);
-  void (*deinit)(void* state);
-  void (*render_frame)(void* state, ImpellerSurface surface, int width, int height);
-} ExampleSceneImpl;
-
 typedef struct ExampleScene_ {
   ExampleSceneImpl* impl;
   void* state;
@@ -60,12 +54,15 @@ static void RectSceneRenderFrame(void* state_ptr, ImpellerSurface surface, int w
   ImpellerSurfaceDrawDisplayList(surface, state->dl);
 }
 
-static ExampleSceneImpl scenes[] = {
-    {
-        .init = RectSceneInit,
-        .deinit = RectSceneDeinit,
-        .render_frame = RectSceneRenderFrame,
-    },
+static ExampleSceneImpl RectExampleScene = {
+    .init = RectSceneInit,
+    .deinit = RectSceneDeinit,
+    .render_frame = RectSceneRenderFrame,
+};
+
+static ExampleSceneImpl* ExampleScenes[] = {
+    &MMarkExampleScene,
+    &RectExampleScene,
 };
 
 static GLFWwindow* window_ = NULL;
@@ -88,19 +85,19 @@ static void SetCurrentScene(int32_t index, GLFWwindow* window, ImpellerContext c
   ResetCurrentScene();
 
   current_scene_ = malloc(sizeof(ExampleScene));
-  current_scene_->impl = &scenes[index];
+  current_scene_->impl = ExampleScenes[index];
   current_scene_->state = current_scene_->impl->init(window, context);
 }
 
 static void NextScene()
 {
-  current_index = (current_index + 1) % (sizeof(scenes) / sizeof(ExampleSceneImpl));
+  current_index = (current_index + 1) % (sizeof(ExampleScenes) / sizeof(ExampleSceneImpl*));
   SetCurrentScene(current_index, window_, context_);
 }
 
 static void PreviousScene()
 {
-  current_index = (current_index + (sizeof(scenes) / sizeof(ExampleSceneImpl)) - 1) % (sizeof(scenes) / sizeof(ExampleSceneImpl));
+  current_index = (current_index + (sizeof(ExampleScenes) / sizeof(ExampleSceneImpl*)) - 1) % (sizeof(ExampleScenes) / sizeof(ExampleSceneImpl*));
   SetCurrentScene(current_index, window_, context_);
 }
 
@@ -116,6 +113,8 @@ static void GlfwKeyCallback(GLFWwindow* window, int key, int scancode, int actio
 }
 
 extern void ImpellerExampleInit(GLFWwindow* window, ImpellerContext context) {
+  window_ = window;
+  context_ = context;
   SetCurrentScene(0, window, context);
   glfwSetKeyCallback(window, GlfwKeyCallback);
 }
